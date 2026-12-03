@@ -28,11 +28,11 @@ svg{width:100%;height:auto;display:block;border:2px solid var(--bd);border-radiu
 </style></head><body>
 <header><h1>거처 평면도</h1><p id="info"></p></header>
 <div class="bar">
-<select id="n"><option value="1">원룸</option><option value="2">투룸</option><option value="3">쓰리룸</option><option value="4">포룸</option></select>
+<input id="tt" placeholder="제목" style="width:170px" title="도면 제목"><select id="n"><option value="1">원룸</option><option value="2">투룸</option><option value="3">쓰리룸</option><option value="4">포룸</option></select>
 <select id="k"><option>도가</option><option>불교</option><option>세가</option></select>
 <select id="ly"></select><button id="rot">회전</button><button id="big">크게</button><button id="sm">작게</button><button id="ed">글자 수정</button><button id="del">삭제</button>
 <button id="clr">비우기</button>
-<button id="png" class="red">이미지(PNG) 저장</button><button id="html" class="red">HTML 저장</button>
+<button id="jsb">JSON 저장</button><button id="ldb">불러오기</button><input id="ld" type="file" accept=".json,.html,application/json,text/html" style="display:none"><button id="png" class="red">이미지(PNG) 저장</button><button id="html" class="red">HTML 저장</button>
 </div>
 <main>
 <aside><h3>글자 · 메모</h3>
@@ -159,15 +159,17 @@ function rooms(){const n=S.n,X=50,Y=70,ly=S.ly||'row',d=(S.rd&&S.rd.length==n)?S
  const o=S.ro||[];return r.map((q,i)=>[q[0]+(o[i]?o[i][0]:0),q[1]+(o[i]?o[i][1]:0),q[2],q[3]])}
 const rname=i=>(S.rn&&S.rn[i])||NAMES[S.k][S.n==1?0:i];
 function lyo(){$('#ly').innerHTML=LYS[S.n].map(l=>`<option value="${l[0]}"${S.ly==l[0]?' selected':''}>${l[1]}</option>`).join('')}
+$('#tt').oninput=e=>{S.tt=e.target.value.trim();render()};
 $('#ly').onchange=e=>{S.ly=e.target.value;S.rd=DEFL(S.n,S.ly);S.ro=[];rp();render()};
 $('#rp').addEventListener('input',e=>{const t=e.target;if(t.dataset.rn==null)return;S.rn=S.rn||[];S.rn[+t.dataset.rn]=t.value;render()});
-$('#st').addEventListener('dblclick',e=>{const i=e.target.dataset.room;if(i==null)return;const s=prompt('방 이름',rname(+i));if(s===null)return;S.rn=S.rn||[];S.rn[+i]=s.trim();render();rp()});
-function title(){return ['원룸','투룸','쓰리룸','포룸'][S.n-1]+' · '+S.k+(S.k=='세가'?' 거처':' 문파 거처')}
+$('#st').addEventListener('dblclick',e=>{if(e.target.dataset.title){const s=prompt('도면 제목',title());if(s===null)return;S.tt=s.trim();render();$('#tt').value=S.tt;return}const i=e.target.dataset.room;if(i==null)return;const s=prompt('방 이름',rname(+i));if(s===null)return;S.rn=S.rn||[];S.rn[+i]=s.trim();render();rp()});
+function title(){return S.tt||title0()}
+function title0(){return ['원룸','투룸','쓰리룸','포룸'][S.n-1]+' · '+S.k+(S.k=='세가'?' 거처':' 문파 거처')}
 function info(){$('#info').textContent=S.n==1?'원룸 — 도가·불교 문파가 쓰는 수행 공간':'투룸 이상 — 오래 생활한 도가·불교 문파인이나 세가 사람들의 거처'}
 function render(){
  let h='<defs>'+FL.map((f,j)=>`<pattern id="fl${j}" width="${f[1]}" height="${f[1]}" patternUnits="userSpaceOnUse">${f[2]}</pattern>`).join('')+'</defs>';
- const[VW,VH]=bnd();$('#st').setAttribute('viewBox','0 0 '+VW+' '+VH);h+=`<rect width="${VW}" height="${VH}" fill="#efe3c8"/><rect x="8" y="8" width="${VW-16}" height="${VH-16}" fill="none" stroke="#a63a2f" stroke-width="3"/>`;
- h+=`<text x="${VW/2}" y="46" text-anchor="middle" font-size="26" letter-spacing="8" fill="#3a2414">${esc(title())}</text>`;
+ const[VW,VH]=bnd();$('#tt').placeholder=title0();$('#st').setAttribute('viewBox','0 0 '+VW+' '+VH);h+=`<rect width="${VW}" height="${VH}" fill="#efe3c8"/><rect x="8" y="8" width="${VW-16}" height="${VH-16}" fill="none" stroke="#a63a2f" stroke-width="3"/>`;
+ h+=`<text data-title="1" x="${VW/2}" y="46" text-anchor="middle" font-size="26" letter-spacing="8" fill="#3a2414">${esc(title())}</text>`;
  const nm=NAMES[S.k];
  rooms().forEach((r,i)=>{h+=`<rect class="rm" data-room="${i}" x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="url(#fl${(S.fl&&S.fl[i])||0})" stroke="#4a2e1a" stroke-width="8"/><text pointer-events="none" x="${r[0]+14}" y="${r[1]+26}" font-size="15" fill="#3a2414" stroke="#efe3c8" stroke-width="3" paint-order="stroke">${esc(rname(i))}</text>`});
  S.items.forEach(o=>{const s=o.id==S.sel;
@@ -205,10 +207,24 @@ document.onkeydown=e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key=
 $('#n').onchange=e=>{S.n=+e.target.value;S.ly=LYS[S.n][0][0];S.rd=DEF(S.n);S.ro=[];lyo();setTimeout(rp);if(S.n==1&&S.k=='세가'){S.k='도가';$('#k').value='도가';pal()}info();render()};
 $('#k').onchange=e=>{S.k=e.target.value;setTimeout(rp);if(S.k=='세가'&&S.n==1){S.n=2;S.rd=DEF(2);S.ly='row';S.ro=[];lyo();$('#n').value=2}pal();info();render()};
 function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('#jsb').onclick=()=>{S.sel=null;dl(new Blob([JSON.stringify({n:S.n,k:S.k,items:S.items,id:S.id,rd:S.rd,fl:S.fl||[],ly:S.ly,ro:S.ro||[],rn:S.rn||[],tt:S.tt||''})],{type:'application/json'}),'무협거처.json')};
+$('#ldb').onclick=()=>$('#ld').click();
+$('#ld').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{let t=r.result,d;if(/^\s*</.test(t))d=JSON.parse(new DOMParser().parseFromString(t,'text/html').getElementById('sv').textContent);else d=JSON.parse(t);if(!d||!Array.isArray(d.items))throw 0;
+ Object.assign(S,{n:1,k:'도가',items:[],id:1,rd:null,fl:[],ly:null,ro:[],rn:[],tt:''},d);S.sel=null;
+ S.n=+S.n;if(!LYS[S.n])S.n=1;if(!NAMES[S.k])S.k='도가';
+ S.items=S.items.map(o=>({...o,x:+o.x||0,y:+o.y||0,w:+o.w||40,h:+o.h||40,r:+o.r||0,fs:+o.fs||20,id:+o.id||0,c:/^#[0-9a-f]{3,8}$/i.test(o.c)?o.c:'#8a5e34',s:String(o.s||''),m:String(o.m||''),n:String(o.n||'')})).filter(o=>o.k=='f'||o.k=='t'&&o.s||o.k=='i'&&/^data:image\/[a-z+]+;base64,[A-Za-z0-9+\/=]+$/.test(o.src));
+ S.id=Math.max(1,...S.items.map(o=>o.id+1));
+ if(!S.ly||!LYS[S.n].some(l=>l[0]==S.ly))S.ly=LYS[S.n][0][0];
+ if(!(Array.isArray(S.rd)&&S.rd.length==S.n&&S.rd.every(q=>Array.isArray(q)&&q.length>=2)))S.rd=DEFL(S.n,S.ly);
+ S.rd=S.rd.map(q=>[Math.max(60,+q[0]||200),Math.max(60,+q[1]||200)]);
+ S.ro=(Array.isArray(S.ro)?S.ro:[]).map(q=>Array.isArray(q)?[+q[0]||0,+q[1]||0]:0);
+ S.fl=(Array.isArray(S.fl)?S.fl:[]).map(v=>Math.min(FL.length-1,Math.max(0,+v||0)));
+ S.rn=(Array.isArray(S.rn)?S.rn:[]).map(v=>String(v||''));S.tt=String(S.tt||'');
+ $('#n').value=S.n;$('#k').value=S.k;$('#tt').value=S.tt;lyo();pal();rp();info();render()}catch(x){alert('불러올 수 없는 파일이에요. 이 사이트에서 저장한 JSON 또는 HTML 파일을 골라 주세요.')}};r.readAsText(f);e.target.value=''};
 $('#png').onclick=()=>{S.sel=null;render();const B=bnd(),x=new XMLSerializer().serializeToString(st).replace('<svg ',`<svg width="${B[0]*2}" height="${B[1]*2}" `),im=new Image();
  im.onload=()=>{const c=document.createElement('canvas');c.width=B[0]*2;c.height=B[1]*2;const q=c.getContext('2d');q.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>dl(b,'무협거처.png'))};
  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)};
-$('#html').onclick=()=>{S.sel=null;render();$('#sv').textContent=JSON.stringify({n:S.n,k:S.k,items:S.items,id:S.id,rd:S.rd,fl:S.fl||[],ly:S.ly,ro:S.ro||[],rn:S.rn||[]}).replace(/</g,'\\u003c');
+$('#html').onclick=()=>{S.sel=null;render();$('#sv').textContent=JSON.stringify({n:S.n,k:S.k,items:S.items,id:S.id,rd:S.rd,fl:S.fl||[],ly:S.ly,ro:S.ro||[],rn:S.rn||[],tt:S.tt||''}).replace(/</g,'\\u003c');
  dl(new Blob(['<!DOCTYPE html>\n'+document.documentElement.outerHTML],{type:'text/html'}),'무협거처.html')};
-S.ly=S.ly||LYS[S.n][0][0];$('#n').value=S.n;$('#k').value=S.k;lyo();pal();rp();info();render();
+S.ly=S.ly||LYS[S.n][0][0];$('#n').value=S.n;$('#k').value=S.k;$('#tt').value=S.tt||'';lyo();pal();rp();info();render();
 </script></body></html>
