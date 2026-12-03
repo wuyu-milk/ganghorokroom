@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>무협 거처 평면도</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#231910;--pn:#35271a;--bd:#6b4a2b;--g:#d8b668;--r:#a63a2f;--t:#efe3c8}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font-family:"Noto Serif KR","Nanum Myeongjo",serif}
+header{text-align:center;padding:18px 12px 6px}
+h1{margin:0;font-size:26px;letter-spacing:.3em;color:var(--g)}
+#info{margin:6px 0 0;font-size:13px;opacity:.8}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px 12px}
+select,input,button{font:inherit;font-size:14px;background:var(--pn);color:var(--t);border:1px solid var(--bd);border-radius:4px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--g)}
+.red{background:var(--r);border-color:var(--r)}
+main{display:grid;grid-template-columns:210px 1fr;gap:12px;padding:0 12px 20px;max-width:1200px;margin:0 auto}
+aside{background:var(--pn);border:1px solid var(--bd);border-radius:6px;padding:10px;max-height:680px;overflow-y:auto}
+aside h3{margin:8px 0 6px;font-size:13px;color:var(--g);border-bottom:1px solid var(--bd);padding-bottom:3px}
+.pal{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pal button{padding:5px 4px;font-size:12px}
+#stage{min-width:0}
+svg{width:100%;height:auto;display:block;border:2px solid var(--bd);border-radius:6px;touch-action:none;user-select:none}
+.it{cursor:grab}
+.txt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.txt input{flex:1;min-width:110px}
+.rp{margin:6px 0;font-size:12px}.rp input{width:100%;padding:0}#tip{position:fixed;display:none;max-width:260px;background:#14100a;color:var(--t);border:1px solid var(--g);padding:7px 10px;font-size:13px;border-radius:4px;pointer-events:none;z-index:9;white-space:pre-wrap}
+@media(max-width:760px){main{grid-template-columns:1fr}aside{max-height:none}}
+</style></head><body>
+<header><h1>거처 평면도</h1><p id="info"></p></header>
+<div class="bar">
+<select id="n"><option value="1">원룸</option><option value="2">투룸</option><option value="3">쓰리룸</option><option value="4">포룸</option></select>
+<select id="k"><option>도가</option><option>불교</option><option>세가</option></select>
+<button id="rot">회전</button><button id="big">크게</button><button id="sm">작게</button><button id="ed">글자 수정</button><button id="del">삭제</button>
+<button id="clr">비우기</button>
+<button id="png" class="red">이미지(PNG) 저장</button><button id="html" class="red">HTML 저장</button>
+</div>
+<main>
+<aside><h3>글자 · 메모</h3>
+<div class="txt"><input id="tx" placeholder="글자 (예: 약방)"><input id="tm" placeholder="메모 (마우스 오버 시 표시)"><button id="addt">글자 올리기</button></div>
+<div id="rp"></div><div id="pal"></div></aside>
+<div id="stage"><svg id="st" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Serif KR','Nanum Myeongjo',serif"></svg></div>
+</main>
+<div id="tip"></div>
+<script id="sv" type="application/json">null</script>
+<script>
+const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
+const CAT={
+공통:[['침상',80,50,'#8b5a2b','🛏'],['좌탁',70,40,'#a47a4a','🍵'],['서안',70,40,'#7a4f2a','📜'],['병풍',100,14,'#9c3b2e','🎴'],['문',44,10,'#5a2e1a',''],['창',54,10,'#6d8a96',''],['화로',32,32,'#4a3a32','🔥'],['책장',70,20,'#6b4423','📚'],['방석',28,28,'#b8453a','🧘'],['궤',52,30,'#5c3b22','🧰'],['화분',26,26,'#4f7a45','🪴'],['탁자',100,56,'#8a5e34',''],['의자',30,30,'#7a4f2a',''],['장롱',80,34,'#6b4423',''],['경대',44,26,'#8a5e34',''],['욕조',64,64,'#9a7a52',''],['항아리',28,28,'#9a6a40',''],['주렴',84,8,'#c8b27a',''],['돗자리',100,60,'#cdbb7e',''],['기둥',18,18,'#8c2f25',''],['계단',60,44,'#a89268',''],['우물',44,44,'#777777',''],['정원석',38,32,'#8a8a82',''],['연못',96,64,'#9cc6d6',''],['담벽',110,10,'#5a4a3a',''],['장지문',70,8,'#efe6d2',''],['등롱',22,22,'#c8782a','🏮']],
+도가:[['연단로',38,38,'#3d3d46','⚗️'],['태극',64,64,'#d9d2bd','☯️'],['검가',72,16,'#4b3a2a','🗡️'],['약절구',28,28,'#8a8a82',''],['팔괘진',72,72,'#7a6a3a',''],['도교제단',64,36,'#6b3a22',''],['호리병',22,22,'#b8782a',''],['고금',90,24,'#5a3a22',''],['바둑판',44,44,'#d8b068',''],['약장',62,22,'#5b6b3a','🌿']],
+불교:[['불단',64,38,'#b88a2a','🪷'],['목탁',22,22,'#8a4b2a','🔔'],['향로',26,26,'#6a5a3a','🕯️'],['범종',38,38,'#b88a2a',''],['석탑',44,44,'#9a9a94',''],['발우',22,22,'#6a3a22',''],['연등',26,26,'#e87a9a',''],['선상',70,70,'#8a6a3a',''],['석등',30,30,'#9a9a94',''],['법고',36,36,'#8a4b2a',''],['경전대',72,22,'#7a5a30','📿']],
+세가:[['태사의',52,52,'#7a2d25','🪑'],['병기대',84,20,'#3f3a36','⚔️'],['현판',92,14,'#2f2a22','🏷️'],['가주석',64,44,'#7a2d25',''],['위패단',76,32,'#4a2a1a',''],['창꽂이',92,16,'#4a3a2a',''],['갑주대',34,34,'#4a3a2a',''],['석사자',32,32,'#9a9a94',''],['연무대',130,130,'#8a6a40',''],['청동정',42,42,'#7a5a2a',''],['문서함',58,38,'#6b4423',''],['대탁',112,60,'#6e4a2a','🍶']]};
+const NAMES={도가:['도관 수행실','단방','서재','약방'],불교:['선방','불당','승방','공양간'],세가:['안채','사랑채','서재','병기고']};
+const DEF=n=>({1:[[800,520]],2:[[400,520],[400,520]],3:[[270,520],[270,520],[270,520]],4:[[400,260],[400,260],[400,260],[400,260]]}[n]);const S={n:1,k:'도가',items:[],id:1,sel:null,rd:DEF(1)};
+try{const d=JSON.parse($('#sv').textContent);if(d)Object.assign(S,d)}catch(e){}
+S.sel=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function rooms0(){const n=S.n,y=70,H=520;
+ if(n==1)return[[50,y,800,H]];if(n==2)return[[50,y,400,H],[450,y,400,H]];
+ if(n==3){const w=800/3;return[0,1,2].map(i=>[50+w*i,y,w,H])}
+ return[[50,y,400,260],[450,y,400,260],[50,y+260,400,260],[450,y+260,400,260]]}
+function rooms(){const n=S.n,X=50,Y=70;if(n==1)return[[X,Y,800,520]];
+ const d=(S.rd&&S.rd.length==n)?S.rd:(S.rd=DEF(n));
+ if(n<4){let x=X;return d.map(q=>{const r=[x,Y,q[0],q[1]];x+=q[0];return r})}
+ const c=Math.max(d[0][0],d[2][0]),h=Math.max(d[0][1],d[1][1]);
+ return[[X,Y,d[0][0],d[0][1]],[X+c,Y,d[1][0],d[1][1]],[X,Y+h,d[2][0],d[2][1]],[X+c,Y+h,d[3][0],d[3][1]]]}
+function bnd(){const r=rooms();return[Math.max(900,50+Math.max(...r.map(q=>q[0]+q[2]))),Math.max(640,Math.max(...r.map(q=>q[1]+q[3]))+50)]}
+function rpOld(){const el=$('#rp');if(S.n<2){el.innerHTML='';return}const nm=NAMES[S.k];
+ el.innerHTML='<h3>방 면적 조절</h3>'+S.rd.map((q,i)=>`<div class="rp"><b>${nm[i]}</b> <span id="ar${i}">${q[0]}×${q[1]} · 약 ${(q[0]*q[1]/1600/3.3058).toFixed(1)}평</span><br>가로<input type="range" min="120" max="560" step="10" value="${q[0]}" data-i="${i}" data-a="0">세로<input type="range" min="120" max="560" step="10" value="${q[1]}" data-i="${i}" data-a="1"></div>`).join('')}
+$('#rp').oninput=e=>{const t=e.target,i=+t.dataset.i;if(isNaN(i))return;S.rd[i][+t.dataset.a]=+t.value;const q=S.rd[i];$('#ar'+i).textContent=`${q[0]}×${q[1]} · 약 ${(q[0]*q[1]/1600/3.3058).toFixed(1)}평`;render()};
+function ic(o){const w=o.w,h=o.h,a=-w/2,b=-h/2,c=o.c,k='stroke="#2b1a10" stroke-width="1.2"',
+ R=(x,y,W,H,f,r)=>`<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="${f}" rx="${r||0}" ${k}/>`,
+ C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${k}/>`,
+ L=(x,y,X,Y)=>`<path d="M${x} ${y}L${X} ${Y}" fill="none" ${k}/>`,
+ N=(m,f)=>Array.from({length:m},(_,i)=>f(i)).join('');
+ switch(o.n){
+ case'침상':return R(a,b,w,h,c)+R(a+3,b+3,w-6,h-6,'#efe6d2')+R(a+5,b+6,w*.2,h-12,'#fff',3)+R(a+w*.4,b+3,w*.6-3,h-6,'#a63a2f')+L(a+w*.4,b+3,a+w*.4,-b-3);
+ case'좌탁':return R(a,b,w,h,c,3)+R(a+4,b+4,w-8,h-8,'none')+C(-w*.2,0,5,'#e9e0c8')+C(w*.2,0,5,'#e9e0c8');
+ case'서안':return R(a,b,w,h,c)+R(a+6,b+6,w*.4,h-12,'#efe6d2')+L(a+w*.6,b+h*.3,-a-8,b+h*.3)+L(a+w*.6,0,-a-8,0)+L(a+w*.6,-b-h*.3,-a-8,-b-h*.3);
+ case'병풍':return N(4,i=>R(a+i*w/4,b,w/4,h,i%2?'#b8453a':c));
+ case'문':return R(a,b,w,h,c)+L(a,0,a,-w)+`<path d="M${a} ${-w}A${w} ${w} 0 0 1 ${-a} 0" fill="none" stroke="#2b1a10" stroke-dasharray="3 2"/>`;
+ case'창':return R(a,b,w,h,'#bcd6df')+L(a,0,-a,0)+L(0,b,0,-b);
+ case'화로':return R(a,b,w,h,c,3)+C(0,0,w*.32,'#222')+C(0,0,w*.18,'#d4582a');
+ case'책장':return R(a,b,w,h,c)+N(6,i=>L(a+(i+1)*w/7,b,a+(i+1)*w/7,-b));
+ case'방석':return R(a,b,w,h,c,6)+R(a+4,b+4,w-8,h-8,'none',4)+C(0,0,2.5,'#f3d27a');
+ case'궤':return R(a,b,w,h,c)+R(a+3,b+3,w-6,h-6,'none')+C(0,0,3,'#d8b668');
+ case'화분':return C(0,0,w/2,'#8a5a3a')+C(0,0,w*.36,'#3f6a38')+C(-3,-3,w*.14,'#5f8f50')+C(4,3,w*.12,'#5f8f50');
+ case'등롱':return C(0,0,w/2,c)+C(0,0,w*.28,'#f3d27a')+L(a,0,-a,0)+L(0,a,0,-a);
+ case'연단로':return `<polygon points="${N(8,i=>{const t=Math.PI/8+i*Math.PI/4;return (Math.cos(t)*w*.54).toFixed(1)+','+(Math.sin(t)*w*.54).toFixed(1)+' '})}" fill="${c}" ${k}/>`+C(0,0,w*.28,'#222')+C(0,0,w*.14,'#e0652d');
+ case'태극':{const r=w/2;return C(0,0,r,'#f4efe0')+`<path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${r/2} ${r/2} 0 0 1 0 0A${r/2} ${r/2} 0 0 0 0 ${-r}" fill="#1c1c1c"/>`+C(0,-r/2,r*.12,'#1c1c1c')+C(0,r/2,r*.12,'#f4efe0')}
+ case'검가':return R(a,b,w,h,c)+R(a+6,b+2,w-12,h/2-3,'#c9ced4')+R(a+6,1,w-12,h/2-3,'#c9ced4');
+ case'약장':return R(a,b,w,h,c)+L(a+w/3,b,a+w/3,-b)+L(a+2*w/3,b,a+2*w/3,-b)+L(a,0,-a,0)+N(3,i=>C(a+w*(i+.5)/3,b+h*.25,1.5,'#d8b668')+C(a+w*(i+.5)/3,-b-h*.25,1.5,'#d8b668'));
+ case'불단':return R(a,b,w,h,c)+R(a+4,b+4,w-8,h-8,'#e7c15a')+C(0,0,h*.28,'#f2e2a8')+C(0,0,h*.12,'#b88a2a');
+ case'목탁':return C(0,0,w/2,c)+L(a+3,0,-a-3,0)+C(0,0,w*.14,'#d8b668');
+ case'향로':return R(a,b,w,h,'#6a5a3a')+C(0,0,w*.34,'#b9a46a')+C(0,0,w*.12,'#222');
+ case'경전대':return R(a,b,w,h,c)+N(5,i=>R(a+4+i*(w-8)/5,b+3,(w-8)/5-2,h-6,i%2?'#c8b88a':'#8a4b2a'));
+ case'태사의':return R(a,b,w,h,c)+R(a,b,w,h*.22,'#4e1a14')+R(a,b+h*.22,w*.14,h*.78,'#4e1a14')+R(-a-w*.14,b+h*.22,w*.14,h*.78,'#4e1a14')+R(a+w*.2,b+h*.3,w*.6,h*.6,'#c9a24a');
+ case'병기대':return R(a,b,w,h,c)+L(a+4,b+3,-a-4,-b-3)+L(a+4,-b-3,-a-4,b+3)+L(a+3,0,-a-3,0);
+ case'현판':return R(a,b,w,h,'#2f2a22')+R(a+3,b+3,w-6,h-6,'#c9a24a');
+ case'대탁':return R(a,b,w,h,c,4)+R(a+5,b+5,w-10,h-10,'#8a6338')+C(-w*.25,0,7,'#e9e0c8')+C(0,0,7,'#e9e0c8')+C(w*.25,0,7,'#e9e0c8');
+ case'탁자':return R(a,b,w,h,c,3)+R(a+4,b+4,w-8,h-8,'none')+N(3,i=>C(a+w*(i+.5)/3,0,6,'#e9e0c8'));
+ case'의자':return R(a,b,w,h,c,3)+R(a,b,w,h*.25,'#4e2f1a')+R(a+4,b+h*.35,w-8,h*.55,'#c9a24a');
+ case'장롱':return R(a,b,w,h,c)+R(a+3,b+3,w/2-5,h-6,'none')+R(2,b+3,w/2-5,h-6,'none')+C(-4,0,2,'#d8b668')+C(4,0,2,'#d8b668');
+ case'경대':return R(a,b,w,h,c)+R(a+5,b+4,w-10,h*.4,'#bcd6df')+C(0,h*.25,3,'#d8b668');
+ case'욕조':return R(a,b,w,h,c,w*.3)+R(a+5,b+5,w-10,h-10,'#9cc6d6',w*.25)+C(a+13,b+13,3,'#d8b668');
+ case'항아리':return C(0,0,w/2,c)+C(0,0,w*.38,'none')+C(0,0,w*.3,'#2a1a10');
+ case'주렴':return R(a,b,w,h,c)+N(14,i=>L(a+(i+.5)*w/14,b,a+(i+.5)*w/14,-b));
+ case'돗자리':return R(a,b,w,h,c)+N(8,i=>L(a,b+(i+1)*h/9,-a,b+(i+1)*h/9))+R(a+4,b+4,w-8,h-8,'none');
+ case'기둥':return R(a,b,w,h,c)+C(0,0,w*.32,'#5a1a14');
+ case'계단':return R(a,b,w,h,c)+N(4,i=>L(a+(i+1)*w/5,b,a+(i+1)*w/5,-b));
+ case'우물':return R(a,b,w,h,c,3)+C(0,0,w*.36,'#2d4a5a')+C(0,0,w*.2,'#3f6a82');
+ case'정원석':return `<polygon points="${a},${-b*.2} ${a*.4},${b} ${-a*.5},${b*.8} ${-a},0 ${-a*.5},${-b} ${a*.5},${-b*.9}" fill="${c}" ${k}/>`+L(a*.4,b*.5,-a*.3,0);
+ case'연못':return R(a,b,w,h,c,h*.4)+C(-w*.15,2,7,'#3f7a45')+C(w*.2,-4,5,'#3f7a45')+C(w*.05,h*.15,4,'#e87a9a');
+ case'담벽':return R(a,b,w,h,c)+N(5,i=>L(a+(i+1)*w/6,b,a+(i+1)*w/6,-b));
+ case'장지문':return R(a,b,w,h,c)+L(0,b,0,-b)+R(a+2,b+2,w/2-3,h-4,'none')+R(1,b+2,w/2-3,h-4,'none');
+ case'약절구':return C(0,0,w/2,c)+C(0,0,w*.32,'#222')+L(-3,3,w*.4,-w*.4);
+ case'팔괘진':return oct(w*.5,'#e9e0c8')+oct(w*.3,c)+C(0,0,w*.12,'#1c1c1c')+N(8,i=>{const t=i*Math.PI/4;return L(Math.cos(t)*w*.3,Math.sin(t)*w*.3,Math.cos(t)*w*.46,Math.sin(t)*w*.46)});
+ case'도교제단':return R(a,b,w,h,c)+R(a+4,b+4,w-8,h-8,'#8a2a22')+C(-w*.25,0,5,'#d8b668')+C(w*.25,0,5,'#d8b668')+R(-4,b+8,8,h-16,'#d8b668');
+ case'호리병':return C(0,w*.12,w*.32,c)+C(0,-w*.25,w*.2,c);
+ case'고금':return R(a,b,w,h,c,6)+N(7,i=>L(a+6,b+4+i*(h-8)/6,-a-6,b+4+i*(h-8)/6));
+ case'바둑판':return R(a,b,w,h,c)+N(6,i=>L(a+4+i*(w-8)/5,b+4,a+4+i*(w-8)/5,-b-4)+L(a+4,b+4+i*(h-8)/5,-a-4,b+4+i*(h-8)/5))+C(-6,-6,3,'#111')+C(6,6,3,'#f4f4f4');
+ case'범종':return C(0,0,w/2,c)+C(0,0,w*.36,'#8a6a2a')+C(0,0,w*.12,'#3a2a10');
+ case'석탑':return R(a,b,w,h,'#9a9a94')+R(a+5,b+5,w-10,h-10,'#b4b4ae')+R(a+10,b+10,w-20,h-20,'#cfcfc8')+C(0,0,3,'#666');
+ case'발우':return C(0,0,w/2,c)+C(0,0,w*.34,'#3a2a1a');
+ case'연등':return oct(w*.5,c)+C(0,0,w*.22,'#f7d27a');
+ case'선상':return R(a,b,w,h,c)+R(a+5,b+5,w-10,h-10,'#c9b27a')+C(0,0,w*.22,'#8a3a2a');
+ case'석등':return R(a,b,w,h,c)+R(a+5,b+5,w-10,h-10,'#c7c7c0')+C(0,0,w*.18,'#f3d27a');
+ case'법고':return C(0,0,w/2,c)+C(0,0,w*.36,'#e8d9b0')+C(0,0,w*.1,'#8a3a2a');
+ case'가주석':return R(a,b,w,h,c)+R(a,b,w,h*.2,'#3a0f0a')+R(a+6,b+h*.3,w-12,h*.6,'#b8903a')+C(0,b+h*.1,5,'#f3d27a');
+ case'위패단':return R(a,b,w,h,c)+N(5,i=>R(a+5+i*(w-10)/5+2,b+4,(w-10)/5-4,h*.45,'#e9e0c8'))+R(a+5,b+h*.65,w-10,h*.25,'#8a2a22');
+ case'창꽂이':return R(a,b,w,h,c)+N(6,i=>C(a+8+i*(w-16)/5,0,3,'#cfd3d8'));
+ case'갑주대':return R(a,b,w,h,c,3)+C(0,0,w*.3,'#6a6f78')+R(-w*.12,-w*.12,w*.24,w*.24,'#3a3d44');
+ case'석사자':return C(0,0,w/2,c)+C(0,0,w*.32,'#b4b4ae')+C(0,-w*.1,w*.1,'#555');
+ case'연무대':return R(a,b,w,h,c)+R(a+8,b+8,w-16,h-16,'#b9996a')+R(a+16,b+16,w-32,h-32,'none')+C(0,0,w*.12,'#7a2d25');
+ case'청동정':return oct(w*.5,c)+C(0,0,w*.3,'#3a2a14')+C(-w*.3,0,w*.06,'#d8b668')+C(w*.3,0,w*.06,'#d8b668');
+ case'문서함':return R(a,b,w,h,c)+N(3,i=>R(a+4,b+4+i*(h-8)/3,w-8,(h-8)/3-2,'#c8b88a'));
+ default:return R(a,b,w,h,c)}}
+const oct=(r,f)=>`<polygon points="${Array.from({length:8},(_,i)=>{const t=Math.PI/8+i*Math.PI/4;return (Math.cos(t)*r).toFixed(1)+','+(Math.sin(t)*r).toFixed(1)}).join(' ')}" fill="${f}" stroke="#2b1a10" stroke-width="1.2"/>`;
+const pv=c=>{const w=c[1],h=c[2];return `<svg width="44" height="32" viewBox="${-w/2-3} ${-h/2-3} ${w+6} ${h+6}" style="overflow:visible;display:block;margin:0 auto 4px">${ic({n:c[0],w,h,c:c[3]})}</svg>`};
+const FL=[['마루',24,'<rect width="24" height="24" fill="#d9c192"/><path d="M0 12H24M12 0V12M0 24" stroke="#c7ac78"/>'],
+['온돌 장판',48,'<rect width="48" height="48" fill="#d8a95a"/><path d="M0 0H48M0 0V48" stroke="#b9873f" stroke-width="2"/>'],
+['석재',32,'<rect width="32" height="32" fill="#b9b9b0"/><path d="M0 0H32M0 0V32" stroke="#8f8f88" stroke-width="1.5"/>'],
+['흙바닥',20,'<rect width="20" height="20" fill="#b89a72"/><circle cx="4" cy="6" r="1.2" fill="#8f7452"/><circle cx="14" cy="13" r="1.5" fill="#a8895f"/><circle cx="9" cy="17" r="1" fill="#8f7452"/>'],
+['청석',40,'<rect width="40" height="40" fill="#8fa1a8"/><path d="M0 20H40M0 0V20M20 20V40" stroke="#6b7d85" stroke-width="1.5"/>'],
+['붉은 융단',32,'<rect width="32" height="32" fill="#a63a2f"/><rect x="4" y="4" width="24" height="24" fill="none" stroke="#d8b668" stroke-width="1.5"/>'],
+['백옥 대리석',40,'<rect width="40" height="40" fill="#ece8de"/><path d="M0 40L40 0" stroke="#c9c4b6"/><path d="M0 0H40M0 0V40" stroke="#d6d1c3"/>'],
+['짚 돗자리',12,'<rect width="12" height="12" fill="#cdbb7e"/><path d="M0 6H12" stroke="#b5a266"/>'],
+['잔디',16,'<rect width="16" height="16" fill="#8fb56a"/><path d="M3 12l1-4M10 6l1-4" stroke="#6f9a4a"/>']];
+function rp(){rpOld();S.fl=S.fl||[];const el=$('#rp'),nm=NAMES[S.k];
+ el.innerHTML+='<h3>바닥재</h3>'+rooms().map((r,i)=>`<div class="rp"><b>${S.n==1?nm[0]:nm[i]}</b><select data-f="${i}" style="width:100%">${FL.map((f,j)=>`<option value="${j}"${(S.fl[i]||0)==j?' selected':''}>${f[0]}</option>`).join('')}</select></div>`).join('')}
+$('#rp').onchange=e=>{const t=e.target;if(t.dataset.f==null)return;S.fl=S.fl||[];S.fl[+t.dataset.f]=+t.value;render()};
+function title(){return ['원룸','투룸','쓰리룸','포룸'][S.n-1]+' · '+S.k+(S.k=='세가'?' 거처':' 문파 거처')}
+function info(){$('#info').textContent=S.n==1?'원룸 — 도가·불교 문파가 쓰는 수행 공간':'투룸 이상 — 오래 생활한 도가·불교 문파인이나 세가 사람들의 거처'}
+function render(){
+ let h='<defs>'+FL.map((f,j)=>`<pattern id="fl${j}" width="${f[1]}" height="${f[1]}" patternUnits="userSpaceOnUse">${f[2]}</pattern>`).join('')+'</defs>';
+ const[VW,VH]=bnd();$('#st').setAttribute('viewBox','0 0 '+VW+' '+VH);h+=`<rect width="${VW}" height="${VH}" fill="#efe3c8"/><rect x="8" y="8" width="${VW-16}" height="${VH-16}" fill="none" stroke="#a63a2f" stroke-width="3"/>`;
+ h+=`<text x="${VW/2}" y="46" text-anchor="middle" font-size="26" letter-spacing="8" fill="#3a2414">${esc(title())}</text>`;
+ const nm=NAMES[S.k];
+ rooms().forEach((r,i)=>{h+=`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="url(#fl${(S.fl&&S.fl[i])||0})" stroke="#4a2e1a" stroke-width="8"/><text x="${r[0]+14}" y="${r[1]+26}" font-size="15" fill="#3a2414" stroke="#efe3c8" stroke-width="3" paint-order="stroke">${S.n==1?nm[0]:nm[i]}</text>`});
+ S.items.forEach(o=>{const s=o.id==S.sel;
+  if(o.k=='f'){const fs=Math.min(30,Math.max(10,Math.min(o.w,o.h)*.75));
+   h+=`<g class="it" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.r})"><rect x="${-o.w/2-3}" y="${-o.h/2-3}" width="${o.w+6}" height="${o.h+6}" fill="transparent" stroke="${s?'#c0281c':'none'}" stroke-width="2.5" stroke-dasharray="6 3"/>${ic(o)}</g>`}
+  else{const w=(o.s.length+(o.m?2:0))*o.fs*1.05;
+   h+=`<g class="it" data-id="${o.id}" transform="translate(${o.x} ${o.y})"><rect x="${-w/2-4}" y="${-o.fs}" width="${w+8}" height="${o.fs*1.5}" fill="transparent" stroke="${s?'#c0281c':'none'}" stroke-dasharray="6 3" stroke-width="2"/><text text-anchor="middle" font-size="${o.fs}" fill="#2b1608" font-weight="bold" ${o.m?'text-decoration="underline dotted"':''}>${esc(o.s)}${o.m?' ※':''}</text></g>`}});
+ $('#st').innerHTML=h}
+function pal(){let h='';['공통',S.k].forEach(g=>{h+=`<h3>${g=='공통'?'공통 가구':g+' 가구'}</h3><div class="pal">`+CAT[g].map((c,i)=>`<button data-g="${g}" data-i="${i}">${pv(c)}${c[0]}</button>`).join('')+'</div>'});$('#pal').innerHTML=h}
+function pt(e){const s=$('#st'),p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(s.getScreenCTM().inverse())}
+const find=id=>S.items.find(o=>o.id==id);
+function add(o){o.id=S.id++;S.items.push(o);S.sel=o.id;render()}
+function spot(){const r=rooms()[0],k=S.items.length%6*14;return[r[0]+r[2]/2+k,r[1]+r[3]/2+k]}
+$('#pal').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=CAT[b.dataset.g][b.dataset.i],[x,y]=spot();add({k:'f',n:c[0],w:c[1],h:c[2],c:c[3],e:c[4],x,y,r:0})};
+$('#addt').onclick=()=>{const s=$('#tx').value.trim();if(!s)return;const[x,y]=spot();add({k:'t',s,m:$('#tm').value.trim(),fs:20,x,y});$('#tx').value='';$('#tm').value=''};
+let drag=null;const st=$('#st'),tip=$('#tip');
+st.onpointerdown=e=>{const g=e.target.closest('.it');if(!g){S.sel=null;render();return}
+ const o=find(g.dataset.id),p=pt(e);S.sel=o.id;drag={o,dx:o.x-p.x,dy:o.y-p.y,g};tip.style.display='none';st.setPointerCapture(e.pointerId);render()};
+st.onpointermove=e=>{if(drag){const p=pt(e),o=drag.o;const B=bnd();o.x=Math.max(0,Math.min(B[0],p.x+drag.dx));o.y=Math.max(0,Math.min(B[1],p.y+drag.dy));
+  const g=st.querySelector(`[data-id="${o.id}"]`);if(g)g.setAttribute('transform',`translate(${o.x} ${o.y})${o.k=='f'?` rotate(${o.r})`:''}`);return}
+ const g=e.target.closest('.it');if(!g){tip.style.display='none';return}
+ const o=find(g.dataset.id),t=o.k=='t'?o.m:o.n;if(!t){tip.style.display='none';return}
+ tip.textContent=t;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';tip.style.top=(e.clientY+14)+'px'};
+st.onpointerup=()=>{drag=null};st.onpointerleave=()=>{tip.style.display='none'};
+const cur=()=>find(S.sel);
+$('#rot').onclick=()=>{const o=cur();if(o&&o.k=='f'){o.r=(o.r+90)%360;render()}};
+const sc=f=>{const o=cur();if(!o)return;if(o.k=='f'){o.w=Math.round(o.w*f);o.h=Math.round(o.h*f)}else o.fs=Math.max(10,Math.min(60,Math.round(o.fs*f)));render()};
+$('#big').onclick=()=>sc(1.15);$('#sm').onclick=()=>sc(.87);
+$('#del').onclick=()=>{S.items=S.items.filter(o=>o.id!=S.sel);S.sel=null;render()};
+$('#ed').onclick=()=>{const o=cur();if(!o||o.k!='t')return;const s=prompt('글자',o.s);if(s===null)return;const m=prompt('메모',o.m||'');if(s.trim())o.s=s.trim();if(m!==null)o.m=m.trim();render()};
+$('#clr').onclick=()=>{if(confirm('배치한 모든 것을 비울까요?')){S.items=[];S.sel=null;render()}};
+document.onkeydown=e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key=='Delete'||e.key=='Backspace')$('#del').click();if(e.key=='r'||e.key=='R')$('#rot').click()};
+$('#n').onchange=e=>{S.n=+e.target.value;S.rd=DEF(S.n);setTimeout(rp);if(S.n==1&&S.k=='세가'){S.k='도가';$('#k').value='도가';pal()}info();render()};
+$('#k').onchange=e=>{S.k=e.target.value;setTimeout(rp);if(S.k=='세가'&&S.n==1){S.n=2;S.rd=DEF(2);$('#n').value=2}pal();info();render()};
+function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('#png').onclick=()=>{S.sel=null;render();const B=bnd(),x=new XMLSerializer().serializeToString(st).replace('<svg ',`<svg width="${B[0]*2}" height="${B[1]*2}" `),im=new Image();
+ im.onload=()=>{const c=document.createElement('canvas');c.width=B[0]*2;c.height=B[1]*2;const q=c.getContext('2d');q.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>dl(b,'무협거처.png'))};
+ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)};
+$('#html').onclick=()=>{S.sel=null;render();$('#sv').textContent=JSON.stringify({n:S.n,k:S.k,items:S.items,id:S.id,rd:S.rd,fl:S.fl||[]}).replace(/</g,'\\u003c');
+ dl(new Blob(['<!DOCTYPE html>\n'+document.documentElement.outerHTML],{type:'text/html'}),'무협거처.html')};
+$('#n').value=S.n;$('#k').value=S.k;pal();rp();info();render();
+</script></body></html>
