@@ -21,7 +21,7 @@ aside h3{margin:8px 0 6px;font-size:13px;color:var(--g);border-bottom:1px solid 
 .pal button{padding:5px 4px;font-size:12px}
 #stage{min-width:0}
 svg{width:100%;height:auto;display:block;border:2px solid var(--bd);border-radius:6px;touch-action:none;user-select:none}
-.it{cursor:grab}
+.it{cursor:grab}.rm{cursor:move}
 .txt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.txt input{flex:1;min-width:110px}
 .rp{margin:6px 0;font-size:12px}.rp input{width:100%;padding:0}#tip{position:fixed;display:none;max-width:260px;background:#14100a;color:var(--t);border:1px solid var(--g);padding:7px 10px;font-size:13px;border-radius:4px;pointer-events:none;z-index:9;white-space:pre-wrap}
 @media(max-width:760px){main{grid-template-columns:1fr}aside{max-height:none}}
@@ -30,7 +30,7 @@ svg{width:100%;height:auto;display:block;border:2px solid var(--bd);border-radiu
 <div class="bar">
 <select id="n"><option value="1">원룸</option><option value="2">투룸</option><option value="3">쓰리룸</option><option value="4">포룸</option></select>
 <select id="k"><option>도가</option><option>불교</option><option>세가</option></select>
-<button id="rot">회전</button><button id="big">크게</button><button id="sm">작게</button><button id="ed">글자 수정</button><button id="del">삭제</button>
+<select id="ly"></select><button id="rot">회전</button><button id="big">크게</button><button id="sm">작게</button><button id="ed">글자 수정</button><button id="del">삭제</button>
 <button id="clr">비우기</button>
 <button id="png" class="red">이미지(PNG) 저장</button><button id="html" class="red">HTML 저장</button>
 </div>
@@ -58,14 +58,14 @@ function rooms0(){const n=S.n,y=70,H=520;
  if(n==1)return[[50,y,800,H]];if(n==2)return[[50,y,400,H],[450,y,400,H]];
  if(n==3){const w=800/3;return[0,1,2].map(i=>[50+w*i,y,w,H])}
  return[[50,y,400,260],[450,y,400,260],[50,y+260,400,260],[450,y+260,400,260]]}
-function rooms(){const n=S.n,X=50,Y=70;if(n==1)return[[X,Y,800,520]];
+function rooms1(){const n=S.n,X=50,Y=70;if(n==1)return[[X,Y,800,520]];
  const d=(S.rd&&S.rd.length==n)?S.rd:(S.rd=DEF(n));
  if(n<4){let x=X;return d.map(q=>{const r=[x,Y,q[0],q[1]];x+=q[0];return r})}
  const c=Math.max(d[0][0],d[2][0]),h=Math.max(d[0][1],d[1][1]);
  return[[X,Y,d[0][0],d[0][1]],[X+c,Y,d[1][0],d[1][1]],[X,Y+h,d[2][0],d[2][1]],[X+c,Y+h,d[3][0],d[3][1]]]}
 function bnd(){const r=rooms();return[Math.max(900,50+Math.max(...r.map(q=>q[0]+q[2]))),Math.max(640,Math.max(...r.map(q=>q[1]+q[3]))+50)]}
 function rpOld(){const el=$('#rp');if(S.n<2){el.innerHTML='';return}const nm=NAMES[S.k];
- el.innerHTML='<h3>방 면적 조절</h3>'+S.rd.map((q,i)=>`<div class="rp"><b>${nm[i]}</b> <span id="ar${i}">${q[0]}×${q[1]} · 약 ${(q[0]*q[1]/1600/3.3058).toFixed(1)}평</span><br>가로<input type="range" min="120" max="560" step="10" value="${q[0]}" data-i="${i}" data-a="0">세로<input type="range" min="120" max="560" step="10" value="${q[1]}" data-i="${i}" data-a="1"></div>`).join('')}
+ el.innerHTML='<h3>방 면적 조절</h3>'+S.rd.map((q,i)=>`<div class="rp"><b>${esc(rname(i))}</b> <span id="ar${i}">${q[0]}×${q[1]} · 약 ${(q[0]*q[1]/1600/3.3058).toFixed(1)}평</span><br>가로<input type="range" min="120" max="560" step="10" value="${q[0]}" data-i="${i}" data-a="0">세로<input type="range" min="120" max="560" step="10" value="${q[1]}" data-i="${i}" data-a="1"></div>`).join('')}
 $('#rp').oninput=e=>{const t=e.target,i=+t.dataset.i;if(isNaN(i))return;S.rd[i][+t.dataset.a]=+t.value;const q=S.rd[i];$('#ar'+i).textContent=`${q[0]}×${q[1]} · 약 ${(q[0]*q[1]/1600/3.3058).toFixed(1)}평`;render()};
 function ic(o){const w=o.w,h=o.h,a=-w/2,b=-h/2,c=o.c,k='stroke="#2b1a10" stroke-width="1.2"',
  R=(x,y,W,H,f,r)=>`<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="${f}" rx="${r||0}" ${k}/>`,
@@ -146,8 +146,22 @@ const FL=[['마루',24,'<rect width="24" height="24" fill="#d9c192"/><path d="M0
 ['짚 돗자리',12,'<rect width="12" height="12" fill="#cdbb7e"/><path d="M0 6H12" stroke="#b5a266"/>'],
 ['잔디',16,'<rect width="16" height="16" fill="#8fb56a"/><path d="M3 12l1-4M10 6l1-4" stroke="#6f9a4a"/>']];
 function rp(){rpOld();S.fl=S.fl||[];const el=$('#rp'),nm=NAMES[S.k];
- el.innerHTML+='<h3>바닥재</h3>'+rooms().map((r,i)=>`<div class="rp"><b>${S.n==1?nm[0]:nm[i]}</b><select data-f="${i}" style="width:100%">${FL.map((f,j)=>`<option value="${j}"${(S.fl[i]||0)==j?' selected':''}>${f[0]}</option>`).join('')}</select></div>`).join('')}
+ el.innerHTML+='<h3>방 이름 · 바닥재</h3>'+rooms().map((r,i)=>`<div class="rp"><input data-rn="${i}" value="${esc(rname(i))}" title="방 이름" style="width:100%;margin-bottom:4px"><select data-f="${i}" style="width:100%">${FL.map((f,j)=>`<option value="${j}"${(S.fl[i]||0)==j?' selected':''}>${f[0]}</option>`).join('')}</select></div>`).join('')}
 $('#rp').onchange=e=>{const t=e.target;if(t.dataset.f==null)return;S.fl=S.fl||[];S.fl[+t.dataset.f]=+t.value;render()};
+const LYS={1:[['row','기본']],2:[['row','한 줄']],3:[['row','한 줄'],['g12','1 : 2']],4:[['grid','2×2 격자'],['row','한 줄'],['g112','1 · 1 · 2']]};
+const DEFL=(n,ly)=>ly=='g12'?[[270,520],[530,260],[530,260]]:ly=='g112'?[[200,520],[200,520],[400,260],[400,260]]:(ly=='row'&&n==4)?[[200,520],[200,520],[200,520],[200,520]]:DEF(n);
+function rooms(){const n=S.n,X=50,Y=70,ly=S.ly||'row',d=(S.rd&&S.rd.length==n)?S.rd:(S.rd=DEFL(n,ly));let r;
+ if(n==1)r=[[X,Y,800,520]];
+ else if(ly=='g12')r=[[X,Y,d[0][0],d[0][1]],[X+d[0][0],Y,d[1][0],d[1][1]],[X+d[0][0],Y+d[1][1],d[2][0],d[2][1]]];
+ else if(ly=='g112'){const x2=X+d[0][0]+d[1][0];r=[[X,Y,d[0][0],d[0][1]],[X+d[0][0],Y,d[1][0],d[1][1]],[x2,Y,d[2][0],d[2][1]],[x2,Y+d[2][1],d[3][0],d[3][1]]]}
+ else if(ly=='row'){let x=X;r=d.map(q=>{const t=[x,Y,q[0],q[1]];x+=q[0];return t})}
+ else r=rooms1();
+ const o=S.ro||[];return r.map((q,i)=>[q[0]+(o[i]?o[i][0]:0),q[1]+(o[i]?o[i][1]:0),q[2],q[3]])}
+const rname=i=>(S.rn&&S.rn[i])||NAMES[S.k][S.n==1?0:i];
+function lyo(){$('#ly').innerHTML=LYS[S.n].map(l=>`<option value="${l[0]}"${S.ly==l[0]?' selected':''}>${l[1]}</option>`).join('')}
+$('#ly').onchange=e=>{S.ly=e.target.value;S.rd=DEFL(S.n,S.ly);S.ro=[];rp();render()};
+$('#rp').addEventListener('input',e=>{const t=e.target;if(t.dataset.rn==null)return;S.rn=S.rn||[];S.rn[+t.dataset.rn]=t.value;render()});
+$('#st').addEventListener('dblclick',e=>{const i=e.target.dataset.room;if(i==null)return;const s=prompt('방 이름',rname(+i));if(s===null)return;S.rn=S.rn||[];S.rn[+i]=s.trim();render();rp()});
 function title(){return ['원룸','투룸','쓰리룸','포룸'][S.n-1]+' · '+S.k+(S.k=='세가'?' 거처':' 문파 거처')}
 function info(){$('#info').textContent=S.n==1?'원룸 — 도가·불교 문파가 쓰는 수행 공간':'투룸 이상 — 오래 생활한 도가·불교 문파인이나 세가 사람들의 거처'}
 function render(){
@@ -155,7 +169,7 @@ function render(){
  const[VW,VH]=bnd();$('#st').setAttribute('viewBox','0 0 '+VW+' '+VH);h+=`<rect width="${VW}" height="${VH}" fill="#efe3c8"/><rect x="8" y="8" width="${VW-16}" height="${VH-16}" fill="none" stroke="#a63a2f" stroke-width="3"/>`;
  h+=`<text x="${VW/2}" y="46" text-anchor="middle" font-size="26" letter-spacing="8" fill="#3a2414">${esc(title())}</text>`;
  const nm=NAMES[S.k];
- rooms().forEach((r,i)=>{h+=`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="url(#fl${(S.fl&&S.fl[i])||0})" stroke="#4a2e1a" stroke-width="8"/><text x="${r[0]+14}" y="${r[1]+26}" font-size="15" fill="#3a2414" stroke="#efe3c8" stroke-width="3" paint-order="stroke">${S.n==1?nm[0]:nm[i]}</text>`});
+ rooms().forEach((r,i)=>{h+=`<rect class="rm" data-room="${i}" x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="url(#fl${(S.fl&&S.fl[i])||0})" stroke="#4a2e1a" stroke-width="8"/><text pointer-events="none" x="${r[0]+14}" y="${r[1]+26}" font-size="15" fill="#3a2414" stroke="#efe3c8" stroke-width="3" paint-order="stroke">${esc(rname(i))}</text>`});
  S.items.forEach(o=>{const s=o.id==S.sel;
   if(o.k=='i'){h+=`<g class="it" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.r})"><rect x="${-o.w/2-3}" y="${-o.h/2-3}" width="${o.w+6}" height="${o.h+6}" fill="transparent" stroke="${s?'#c0281c':'none'}" stroke-width="2.5" stroke-dasharray="6 3"/><image href="${o.src}" x="${-o.w/2}" y="${-o.h/2}" width="${o.w}" height="${o.h}" preserveAspectRatio="none"/></g>`}else if(o.k=='f'){const fs=Math.min(30,Math.max(10,Math.min(o.w,o.h)*.75));
    h+=`<g class="it" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.r})"><rect x="${-o.w/2-3}" y="${-o.h/2-3}" width="${o.w+6}" height="${o.h+6}" fill="transparent" stroke="${s?'#c0281c':'none'}" stroke-width="2.5" stroke-dasharray="6 3"/>${ic(o)}</g>`}
@@ -169,15 +183,15 @@ function add(o){o.id=S.id++;S.items.push(o);S.sel=o.id;render()}
 function spot(){const r=rooms()[0],k=S.items.length%6*14;return[r[0]+r[2]/2+k,r[1]+r[3]/2+k]}
 $('#pal').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=CAT[b.dataset.g][b.dataset.i],[x,y]=spot();add({k:'f',n:c[0],w:c[1],h:c[2],c:c[3],e:c[4],x,y,r:0})};
 $('#addt').onclick=()=>{const s=$('#tx').value.trim();if(!s)return;const[x,y]=spot();add({k:'t',s,m:$('#tm').value.trim(),fs:20,x,y});$('#tx').value='';$('#tm').value=''};
-let drag=null;const st=$('#st'),tip=$('#tip');
-st.onpointerdown=e=>{const g=e.target.closest('.it');if(!g){S.sel=null;render();return}
+let drag=null,rdrag=null;const st=$('#st'),tip=$('#tip');
+st.onpointerdown=e=>{const g=e.target.closest('.it');if(!g){S.sel=null;const rm=e.target.dataset.room;if(rm!=null){const i=+rm,r=rooms()[i],p=pt(e),mv=S.items.filter(o=>o.x>=r[0]&&o.x<=r[0]+r[2]&&o.y>=r[1]&&o.y<=r[1]+r[3]).map(o=>[o]);S.ro=S.ro||[];S.ro[i]=S.ro[i]||[0,0];rdrag={i,sx:p.x,sy:p.y,ox:S.ro[i][0],oy:S.ro[i][1],mv};st.setPointerCapture(e.pointerId)}render();return}
  const o=find(g.dataset.id),p=pt(e);S.sel=o.id;drag={o,dx:o.x-p.x,dy:o.y-p.y,g};tip.style.display='none';st.setPointerCapture(e.pointerId);render()};
-st.onpointermove=e=>{if(drag){const p=pt(e),o=drag.o;const B=bnd();o.x=Math.max(0,Math.min(B[0],p.x+drag.dx));o.y=Math.max(0,Math.min(B[1],p.y+drag.dy));
+st.onpointermove=e=>{if(rdrag){const p=pt(e),q=rdrag,r0=rooms()[q.i],bx=r0[0]-S.ro[q.i][0],by=r0[1]-S.ro[q.i][1],nx=Math.round(Math.max(20-bx,q.ox+p.x-q.sx)/10)*10,ny=Math.round(Math.max(60-by,q.oy+p.y-q.sy)/10)*10,ddx=nx-S.ro[q.i][0],ddy=ny-S.ro[q.i][1];if(ddx||ddy){S.ro[q.i]=[nx,ny];q.mv.forEach(m=>{m[0].x+=ddx;m[0].y+=ddy});render()}return}if(drag){const p=pt(e),o=drag.o;const B=bnd();o.x=Math.max(0,Math.min(B[0],p.x+drag.dx));o.y=Math.max(0,Math.min(B[1],p.y+drag.dy));
   const g=st.querySelector(`[data-id="${o.id}"]`);if(g)g.setAttribute('transform',`translate(${o.x} ${o.y})${o.k!='t'?` rotate(${o.r})`:''}`);return}
  const g=e.target.closest('.it');if(!g){tip.style.display='none';return}
  const o=find(g.dataset.id),t=o.k=='t'?o.m:o.n;if(!t){tip.style.display='none';return}
  tip.textContent=t;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';tip.style.top=(e.clientY+14)+'px'};
-st.onpointerup=()=>{drag=null};st.onpointerleave=()=>{tip.style.display='none'};
+st.onpointerup=()=>{drag=null;rdrag=null};st.onpointerleave=()=>{tip.style.display='none'};
 const cur=()=>find(S.sel);
 $('#upb').onclick=()=>$('#up').click();
 $('#up').onchange=e=>{[...e.target.files].forEach(f=>{const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const m=Math.min(1,600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*m));c.height=Math.max(1,Math.round(im.height*m));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const z=Math.min(1,120/Math.max(c.width,c.height)),[x,y]=spot();add({k:'i',n:f.name.replace(/\.[^.]+$/,'')||'내 그림',src:c.toDataURL('image/png'),w:Math.round(c.width*z),h:Math.round(c.height*z),x,y,r:0})};im.src=rd.result};rd.readAsDataURL(f)});e.target.value=''};
@@ -188,13 +202,13 @@ $('#del').onclick=()=>{S.items=S.items.filter(o=>o.id!=S.sel);S.sel=null;render(
 $('#ed').onclick=()=>{const o=cur();if(!o||o.k!='t')return;const s=prompt('글자',o.s);if(s===null)return;const m=prompt('메모',o.m||'');if(s.trim())o.s=s.trim();if(m!==null)o.m=m.trim();render()};
 $('#clr').onclick=()=>{if(confirm('배치한 모든 것을 비울까요?')){S.items=[];S.sel=null;render()}};
 document.onkeydown=e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key=='Delete'||e.key=='Backspace')$('#del').click();if(e.key=='r'||e.key=='R')$('#rot').click()};
-$('#n').onchange=e=>{S.n=+e.target.value;S.rd=DEF(S.n);setTimeout(rp);if(S.n==1&&S.k=='세가'){S.k='도가';$('#k').value='도가';pal()}info();render()};
-$('#k').onchange=e=>{S.k=e.target.value;setTimeout(rp);if(S.k=='세가'&&S.n==1){S.n=2;S.rd=DEF(2);$('#n').value=2}pal();info();render()};
+$('#n').onchange=e=>{S.n=+e.target.value;S.ly=LYS[S.n][0][0];S.rd=DEF(S.n);S.ro=[];lyo();setTimeout(rp);if(S.n==1&&S.k=='세가'){S.k='도가';$('#k').value='도가';pal()}info();render()};
+$('#k').onchange=e=>{S.k=e.target.value;setTimeout(rp);if(S.k=='세가'&&S.n==1){S.n=2;S.rd=DEF(2);S.ly='row';S.ro=[];lyo();$('#n').value=2}pal();info();render()};
 function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('#png').onclick=()=>{S.sel=null;render();const B=bnd(),x=new XMLSerializer().serializeToString(st).replace('<svg ',`<svg width="${B[0]*2}" height="${B[1]*2}" `),im=new Image();
  im.onload=()=>{const c=document.createElement('canvas');c.width=B[0]*2;c.height=B[1]*2;const q=c.getContext('2d');q.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>dl(b,'무협거처.png'))};
  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)};
-$('#html').onclick=()=>{S.sel=null;render();$('#sv').textContent=JSON.stringify({n:S.n,k:S.k,items:S.items,id:S.id,rd:S.rd,fl:S.fl||[]}).replace(/</g,'\\u003c');
+$('#html').onclick=()=>{S.sel=null;render();$('#sv').textContent=JSON.stringify({n:S.n,k:S.k,items:S.items,id:S.id,rd:S.rd,fl:S.fl||[],ly:S.ly,ro:S.ro||[],rn:S.rn||[]}).replace(/</g,'\\u003c');
  dl(new Blob(['<!DOCTYPE html>\n'+document.documentElement.outerHTML],{type:'text/html'}),'무협거처.html')};
-$('#n').value=S.n;$('#k').value=S.k;pal();rp();info();render();
+S.ly=S.ly||LYS[S.n][0][0];$('#n').value=S.n;$('#k').value=S.k;lyo();pal();rp();info();render();
 </script></body></html>
