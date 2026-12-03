@@ -37,7 +37,7 @@ svg{width:100%;height:auto;display:block;border:2px solid var(--bd);border-radiu
 <main>
 <aside><h3>글자 · 메모</h3>
 <div class="txt"><input id="tx" placeholder="글자 (예: 약방)"><input id="tm" placeholder="메모 (마우스 오버 시 표시)"><button id="addt">글자 올리기</button></div>
-<div id="rp"></div><div id="pal"></div></aside>
+<h3>내 그림 (투명 PNG)</h3><div class="txt"><button id="upb">그림 올리기</button><input id="up" type="file" accept="image/*" multiple style="display:none"></div><div id="rp"></div><div id="pal"></div></aside>
 <div id="stage"><svg id="st" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Serif KR','Nanum Myeongjo',serif"></svg></div>
 </main>
 <div id="tip"></div>
@@ -157,7 +157,7 @@ function render(){
  const nm=NAMES[S.k];
  rooms().forEach((r,i)=>{h+=`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="url(#fl${(S.fl&&S.fl[i])||0})" stroke="#4a2e1a" stroke-width="8"/><text x="${r[0]+14}" y="${r[1]+26}" font-size="15" fill="#3a2414" stroke="#efe3c8" stroke-width="3" paint-order="stroke">${S.n==1?nm[0]:nm[i]}</text>`});
  S.items.forEach(o=>{const s=o.id==S.sel;
-  if(o.k=='f'){const fs=Math.min(30,Math.max(10,Math.min(o.w,o.h)*.75));
+  if(o.k=='i'){h+=`<g class="it" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.r})"><rect x="${-o.w/2-3}" y="${-o.h/2-3}" width="${o.w+6}" height="${o.h+6}" fill="transparent" stroke="${s?'#c0281c':'none'}" stroke-width="2.5" stroke-dasharray="6 3"/><image href="${o.src}" x="${-o.w/2}" y="${-o.h/2}" width="${o.w}" height="${o.h}" preserveAspectRatio="none"/></g>`}else if(o.k=='f'){const fs=Math.min(30,Math.max(10,Math.min(o.w,o.h)*.75));
    h+=`<g class="it" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.r})"><rect x="${-o.w/2-3}" y="${-o.h/2-3}" width="${o.w+6}" height="${o.h+6}" fill="transparent" stroke="${s?'#c0281c':'none'}" stroke-width="2.5" stroke-dasharray="6 3"/>${ic(o)}</g>`}
   else{const w=(o.s.length+(o.m?2:0))*o.fs*1.05;
    h+=`<g class="it" data-id="${o.id}" transform="translate(${o.x} ${o.y})"><rect x="${-w/2-4}" y="${-o.fs}" width="${w+8}" height="${o.fs*1.5}" fill="transparent" stroke="${s?'#c0281c':'none'}" stroke-dasharray="6 3" stroke-width="2"/><text text-anchor="middle" font-size="${o.fs}" fill="#2b1608" font-weight="bold" ${o.m?'text-decoration="underline dotted"':''}>${esc(o.s)}${o.m?' ※':''}</text></g>`}});
@@ -173,14 +173,16 @@ let drag=null;const st=$('#st'),tip=$('#tip');
 st.onpointerdown=e=>{const g=e.target.closest('.it');if(!g){S.sel=null;render();return}
  const o=find(g.dataset.id),p=pt(e);S.sel=o.id;drag={o,dx:o.x-p.x,dy:o.y-p.y,g};tip.style.display='none';st.setPointerCapture(e.pointerId);render()};
 st.onpointermove=e=>{if(drag){const p=pt(e),o=drag.o;const B=bnd();o.x=Math.max(0,Math.min(B[0],p.x+drag.dx));o.y=Math.max(0,Math.min(B[1],p.y+drag.dy));
-  const g=st.querySelector(`[data-id="${o.id}"]`);if(g)g.setAttribute('transform',`translate(${o.x} ${o.y})${o.k=='f'?` rotate(${o.r})`:''}`);return}
+  const g=st.querySelector(`[data-id="${o.id}"]`);if(g)g.setAttribute('transform',`translate(${o.x} ${o.y})${o.k!='t'?` rotate(${o.r})`:''}`);return}
  const g=e.target.closest('.it');if(!g){tip.style.display='none';return}
  const o=find(g.dataset.id),t=o.k=='t'?o.m:o.n;if(!t){tip.style.display='none';return}
  tip.textContent=t;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';tip.style.top=(e.clientY+14)+'px'};
 st.onpointerup=()=>{drag=null};st.onpointerleave=()=>{tip.style.display='none'};
 const cur=()=>find(S.sel);
-$('#rot').onclick=()=>{const o=cur();if(o&&o.k=='f'){o.r=(o.r+90)%360;render()}};
-const sc=f=>{const o=cur();if(!o)return;if(o.k=='f'){o.w=Math.round(o.w*f);o.h=Math.round(o.h*f)}else o.fs=Math.max(10,Math.min(60,Math.round(o.fs*f)));render()};
+$('#upb').onclick=()=>$('#up').click();
+$('#up').onchange=e=>{[...e.target.files].forEach(f=>{const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const m=Math.min(1,600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*m));c.height=Math.max(1,Math.round(im.height*m));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const z=Math.min(1,120/Math.max(c.width,c.height)),[x,y]=spot();add({k:'i',n:f.name.replace(/\.[^.]+$/,'')||'내 그림',src:c.toDataURL('image/png'),w:Math.round(c.width*z),h:Math.round(c.height*z),x,y,r:0})};im.src=rd.result};rd.readAsDataURL(f)});e.target.value=''};
+$('#rot').onclick=()=>{const o=cur();if(o&&o.k!='t'){o.r=(o.r+90)%360;render()}};
+const sc=f=>{const o=cur();if(!o)return;if(o.k!='t'){o.w=Math.round(o.w*f);o.h=Math.round(o.h*f)}else o.fs=Math.max(10,Math.min(60,Math.round(o.fs*f)));render()};
 $('#big').onclick=()=>sc(1.15);$('#sm').onclick=()=>sc(.87);
 $('#del').onclick=()=>{S.items=S.items.filter(o=>o.id!=S.sel);S.sel=null;render()};
 $('#ed').onclick=()=>{const o=cur();if(!o||o.k!='t')return;const s=prompt('글자',o.s);if(s===null)return;const m=prompt('메모',o.m||'');if(s.trim())o.s=s.trim();if(m!==null)o.m=m.trim();render()};
